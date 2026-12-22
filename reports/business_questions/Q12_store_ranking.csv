@@ -1,0 +1,17 @@
+review_priority,city,store_id,total_margin,recommendation
+1,Gurugram,SGUR00,-70872.59,Review
+2,Gurugram,SGUR01,-70706.95,Review
+3,Gurugram,SGUR03,-70496.82,Review
+4,Hyderabad,SHYD00,-70415.93,Review
+5,Hyderabad,SHYD02,-69562.51,Review
+6,Hyderabad,SHYD01,-69079.52,Review
+7,Gurugram,SGUR02,-68145.54,Review
+8,Hyderabad,SHYD03,-67642.45,Review
+9,Mumbai,SMUM03,-32610.46,Review
+10,Mumbai,SMUM01,-28377.2,Review
+11,Mumbai,SMUM00,-28250.4,Review
+12,Mumbai,SMUM02,-21479.81,Review
+13,Bengaluru,SBEN02,-13942.37,Review
+14,Bengaluru,SBEN03,-13521.62,Review
+15,Bengaluru,SBEN00,-13035.9,Review
+16,Bengaluru,SBEN01,-6752.97,Review

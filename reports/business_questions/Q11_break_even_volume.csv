@@ -1,0 +1,17 @@
+city,store_id,current_orders_per_night,variable_margin,break_even_orders_per_night
+Bengaluru,SBEN00,44.95,45.99,51.0
+Bengaluru,SBEN01,46.21,47.16,49.0
+Bengaluru,SBEN02,44.54,46.05,50.0
+Bengaluru,SBEN03,44.13,46.65,50.0
+Gurugram,SGUR00,22.66,45.65,51.0
+Gurugram,SGUR01,23.93,43.35,54.0
+Gurugram,SGUR02,23.36,46.37,50.0
+Gurugram,SGUR03,23.61,44.1,53.0
+Hyderabad,SHYD00,22.5,46.34,50.0
+Hyderabad,SHYD01,22.55,47.28,49.0
+Hyderabad,SHYD02,22.14,47.77,49.0
+Hyderabad,SHYD03,23.18,47.12,49.0
+Mumbai,SMUM00,38.73,46.36,50.0
+Mumbai,SMUM01,40.14,44.67,52.0
+Mumbai,SMUM02,41.27,46.44,50.0
+Mumbai,SMUM03,40.09,42.85,54.0

@@ -1,0 +1,9 @@
+issue,rows_affected,fix,rows_before,rows_after
+Exact duplicate rows,1133,Removed identical rows,340249,339116
+Inconsistent city names,102281,Standardized city names,339116,339116
+Mixed timezones,102044,Converted UTC timestamps to IST,339116,339116
+Cross-system duplicate orders,2569,Removed matching normalized records,339116,336547
+Test orders,900,Excluded test transactions,336547,335647
+Missing promo codes,277075,Labelled missing codes as NO_PROMO,335647,335647
+Negative refund records,10005,Preserved as financial adjustments,335647,335647
+Missing delivery times,18666,Preserved missing delivery times,335647,335647

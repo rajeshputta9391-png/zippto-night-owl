@@ -1,0 +1,15 @@
+
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+data/
+*.zip
+*.duckdb
+*.duckdb.wal
+.ipynb_checkpoints/
+.vscode/
+.streamlit/secrets.toml
+reports/experiment/customer_metrics.csv
+reports/unresolved_duplicates.csv
