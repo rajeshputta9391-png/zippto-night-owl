@@ -1,0 +1,4 @@
+scenario,predicted_orders,predicted_gmv,predicted_revenue,total_cost,predicted_margin
+Pessimistic,12737,6051042.66,1412126.68,1858305,-446178.32
+Baseline,14152,6723275.16,1569005.0,1950280,-381275.0
+Optimistic,15567,7395507.66,1725883.33,2042255,-316371.67

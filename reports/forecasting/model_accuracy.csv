@@ -1,0 +1,5 @@
+model,MAE,RMSE,MAPE
+Naive,55.0,63.2969,1.5315
+Moving Average,57.25,86.768,1.6161
+Exponential Smoothing,61.9764,65.9803,1.7293
+Linear Regression,118.1417,134.1031,3.2901

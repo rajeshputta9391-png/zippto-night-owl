@@ -728,3 +728,270 @@ st.caption(
     "Estimates assume unchanged variable margin "
     "per order and fixed nightly operating costs."
 )
+
+
+# Four-Week Demand and Profitability Forecast
+
+from pathlib import Path
+
+st.divider()
+
+st.header("Four-Week Demand & Profitability Forecast")
+
+st.caption(
+    "Forecast for weeks 17-20 based on eight weeks "
+    "of historical night delivery data. "
+    "Independent of the main dashboard filters."
+)
+
+forecast_dir = (
+    Path(__file__).resolve().parents[1]
+    / "reports/forecasting"
+)
+
+forecast = pd.read_csv(
+    forecast_dir / "four_week_forecast.csv"
+)
+
+historical = pd.read_csv(
+    forecast_dir / "historical_weekly_data.csv"
+)
+
+accuracy = pd.read_csv(
+    forecast_dir / "model_accuracy.csv"
+)
+
+scenarios = pd.read_csv(
+    forecast_dir / "scenario_analysis.csv"
+)
+
+assumptions = pd.read_csv(
+    forecast_dir / "forecast_assumptions.csv"
+)
+
+# 1. Forecast summary metrics
+
+total_orders = forecast["predicted_orders"].sum()
+
+total_gmv = forecast["predicted_gmv"].sum()
+
+total_margin = forecast["predicted_margin"].sum()
+
+selected_model = assumptions.iloc[0]["selected_model"]
+
+c1, c2, c3, c4 = st.columns(4)
+
+c1.metric(
+    "Predicted Orders",
+    f"{total_orders:,.0f}"
+)
+
+c2.metric(
+    "Predicted GMV",
+    f"₹{total_gmv:,.2f}"
+)
+
+c3.metric(
+    "Predicted Margin",
+    f"₹{total_margin:,.2f}"
+)
+
+c4.metric(
+    "Selected Model",
+    selected_model
+)
+
+if total_margin < 0:
+    st.error(
+        f"Night delivery is projected to lose "
+        f"₹{abs(total_margin):,.2f} "
+        f"over the next four weeks."
+    )
+else:
+    st.success(
+        f"Projected profit: ₹{total_margin:,.2f}"
+    )
+
+
+# 2. Historical vs predicted demand
+
+st.subheader("Historical vs Forecasted Demand")
+
+history_chart = historical[[
+    "week", "orders"
+]].copy()
+
+history_chart["type"] = "Historical"
+
+future_chart = forecast[[
+    "week", "predicted_orders"
+]].rename(
+    columns={"predicted_orders": "orders"}
+)
+
+# Connect the forecast to the final historical week
+
+last_week = history_chart[[
+    "week", "orders"
+]].tail(1)
+
+future_chart = pd.concat(
+    [last_week, future_chart],
+    ignore_index=True
+)
+
+future_chart["type"] = "Forecast"
+
+demand_chart = pd.concat(
+    [history_chart, future_chart],
+    ignore_index=True
+)
+
+fig = px.line(
+    demand_chart,
+    x="week",
+    y="orders",
+    color="type",
+    line_dash="type",
+    markers=True,
+    title="Weekly Night Delivery Demand",
+    color_discrete_map={
+        "Historical": "#38BDF8",
+        "Forecast": "#F59E0B"
+    },
+    labels={
+        "week": "Week",
+        "orders": "Number of Orders",
+        "type": "Data Type"
+    }
+)
+
+fig.add_vline(
+    x=16,
+    line_dash="dot",
+    line_color="gray"
+)
+
+st.plotly_chart(fig, width="stretch")
+
+
+# 3. Weekly profitability forecast
+
+st.subheader("Predicted Weekly Profitability")
+
+fig = px.bar(
+    forecast,
+    x="week",
+    y="predicted_margin",
+    text_auto=".2s",
+    title="Projected Contribution Margin",
+    labels={
+        "week": "Forecast Week",
+        "predicted_margin": "Contribution Margin (INR)"
+    },
+    color_discrete_sequence=[
+        "#EF4444" if total_margin < 0 else "#22C55E"
+    ]
+)
+
+st.plotly_chart(fig, width="stretch")
+
+st.dataframe(
+    forecast.round(2),
+    width="stretch",
+    hide_index=True
+)
+
+
+# 4. Model accuracy comparison
+
+st.subheader("Forecast Model Evaluation")
+
+accuracy = accuracy.sort_values("MAE")
+
+fig = px.bar(
+    accuracy,
+    x="model",
+    y="MAE",
+    color="model",
+    text_auto=".2f",
+    title="Model Comparison - Lower MAE is Better"
+)
+
+st.plotly_chart(fig, width="stretch")
+
+st.dataframe(
+    accuracy.round(2),
+    width="stretch",
+    hide_index=True
+)
+
+st.info(
+    f"{selected_model} was selected because it "
+    "achieved the lowest mean absolute error "
+    "during rolling historical backtesting."
+)
+
+
+# 5. Scenario analysis
+
+st.subheader("Business Scenario Analysis")
+
+fig = px.bar(
+    scenarios,
+    x="scenario",
+    y="predicted_margin",
+    color="scenario",
+    text_auto=".2s",
+    title="Four-Week Profitability Scenarios",
+    color_discrete_map={
+        "Pessimistic": "#EF4444",
+        "Baseline": "#F59E0B",
+        "Optimistic": "#38BDF8"
+    },
+    labels={
+        "scenario": "Scenario",
+        "predicted_margin": "Contribution Margin (INR)"
+    }
+)
+
+st.plotly_chart(fig, width="stretch")
+
+st.dataframe(
+    scenarios.round(2),
+    width="stretch",
+    hide_index=True
+)
+
+
+# 6. Forecast assumptions
+
+with st.expander("Forecast Assumptions and Limitations"):
+
+    st.dataframe(
+        assumptions.round(2),
+        width="stretch",
+        hide_index=True
+    )
+
+    st.markdown("""
+    - Only eight weeks of night delivery history.
+    - Four one-week backtesting observations.
+    - All 16 night-enabled stores remain operational.
+    - Rider and packaging costs remain unchanged.
+    - Revenue per order remains constant.
+    - Optimistic scenario assumes 10% demand growth.
+    - Pessimistic scenario assumes 10% demand decline.
+    - Scenarios are not statistical confidence intervals.
+    - Unexpected market changes are not included.
+    """)
+
+
+# 7. Download forecast report
+
+st.download_button(
+    "Download Four-Week Forecast",
+    data=forecast.to_csv(index=False),
+    file_name="four_week_forecast.csv",
+    mime="text/csv"
+)
