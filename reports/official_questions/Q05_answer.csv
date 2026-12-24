@@ -1,0 +1,3 @@
+order_period,delivered_orders,on_time_orders,missing_delivery_times,on_time_pct
+Day,144383,96136,0,66.58
+Night,29343,23566,0,80.31

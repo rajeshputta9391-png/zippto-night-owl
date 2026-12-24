@@ -1,0 +1,322 @@
+question_id,question,answer,sql_query
+Q01,Delivered orders after cleaning,delivered_orders: 316981,"SELECT
+            COUNT(*) AS delivered_orders
+        FROM order_economics;"
+Q02,"Net GMV by city since launch, ranked","city_rank: 1, city: Bengaluru, gross_gmv: 32768928.7, refunded_gmv: 645156.96, net_gmv: 32123771.74 | city_rank: 2, city: Mumbai, gross_gmv: 29750190.0, refunded_gmv: 586162.51, net_gmv: 29164027.49 | city_rank: 3, city: Gurugram, gross_gmv: 17351666.92, refunded_gmv: 334294.26, net_gmv: 17017372.66 | city_rank: 4, city: Hyderabad, gross_gmv: 17133019.82, refunded_gmv: 317167.3, net_gmv: 16815852.52","SELECT
+            RANK() OVER (
+                ORDER BY SUM(net_gmv) DESC
+            ) AS city_rank,
+            city,
+            ROUND(SUM(gmv), 2) AS gross_gmv,
+            ROUND(-SUM(refund_amount), 2)
+                AS refunded_gmv,
+            ROUND(SUM(net_gmv), 2) AS net_gmv
+        FROM order_economics
+        WHERE date >= DATE '2026-09-28'
+        GROUP BY city
+        ORDER BY city_rank;"
+Q03,Share of night orders since launch,"total_orders: 173726, night_orders: 29343, night_order_share_pct: 16.89","SELECT
+            COUNT(*) AS total_orders,
+            COUNT(*) FILTER (
+                WHERE hour < 4
+            ) AS night_orders,
+            ROUND(
+                100.0 * COUNT(*) FILTER (
+                    WHERE hour < 4
+                ) / NULLIF(COUNT(*), 0),
+                2
+            ) AS night_order_share_pct
+        FROM order_economics
+        WHERE date >= DATE '2026-09-28';"
+Q04,Average order value of night and day orders,"order_period: Day, orders: 144383, total_gmv: 83063651.18, aov: 575.3 | order_period: Night, orders: 29343, total_gmv: 13940154.26, aov: 475.08","SELECT
+            
+    CASE
+        WHEN hour < 4 THEN 'Night'
+        ELSE 'Day'
+    END
+ AS order_period,
+            COUNT(*) AS orders,
+            ROUND(SUM(gmv), 2) AS total_gmv,
+            ROUND(AVG(gmv), 2) AS aov
+        FROM order_economics
+        WHERE date >= DATE '2026-09-28'
+        GROUP BY order_period
+        ORDER BY order_period;"
+Q05,On-time delivery percentage for night and day,"order_period: Day, delivered_orders: 144383, on_time_orders: 96136, missing_delivery_times: 0, on_time_pct: 66.58 | order_period: Night, delivered_orders: 29343, on_time_orders: 23566, missing_delivery_times: 0, on_time_pct: 80.31","SELECT
+            
+    CASE
+        WHEN hour < 4 THEN 'Night'
+        ELSE 'Day'
+    END
+ AS order_period,
+            COUNT(*) AS delivered_orders,
+
+            COUNT(*) FILTER (
+                WHERE delivered_minutes
+                    <= promised_minutes
+            ) AS on_time_orders,
+
+            COUNT(*) FILTER (
+                WHERE delivered_minutes IS NULL
+                   OR promised_minutes IS NULL
+            ) AS missing_delivery_times,
+
+            ROUND(
+                100.0 * COUNT(*) FILTER (
+                    WHERE delivered_minutes
+                        <= promised_minutes
+                ) / NULLIF(COUNT(*), 0),
+                2
+            ) AS on_time_pct
+
+        FROM order_economics
+        WHERE date >= DATE '2026-09-28'
+        GROUP BY order_period
+        ORDER BY order_period;"
+Q06,Contribution margin per order for night and day,"order_period: Day, orders: 144383, net_revenue: 19736432.55, rider_cost: 5026270.0, packaging_cost: 1010681.0, store_cost: 0.0, total_margin: 13699481.55, margin_per_order: 94.88 | order_period: Night, orders: 29343, net_revenue: 3253201.95, rider_cost: 1701894.0, packaging_cost: 205401.0, store_cost: 2060800.0, total_margin: -714893.05, margin_per_order: -24.36","WITH fixed_cost AS (
+            SELECT
+                COUNT(*) * 56 * 2300.0
+                    AS total_night_fixed_cost
+            FROM stores
+            WHERE night_enabled = TRUE
+        ),
+
+        economics AS (
+            SELECT
+                
+    CASE
+        WHEN hour < 4 THEN 'Night'
+        ELSE 'Day'
+    END
+ AS order_period,
+                COUNT(*) AS orders,
+                SUM(net_revenue) AS net_revenue,
+                SUM(rider_cost) AS rider_cost,
+                SUM(packaging_cost) AS packaging_cost
+            FROM order_economics
+            WHERE date >= DATE '2026-09-28'
+            GROUP BY order_period
+        ),
+
+        calculated AS (
+            SELECT
+                economics.*,
+                CASE
+                    WHEN order_period = 'Night'
+                    THEN total_night_fixed_cost
+                    ELSE 0
+                END AS store_cost
+            FROM economics
+            CROSS JOIN fixed_cost
+        )
+
+        SELECT
+            order_period,
+            orders,
+            ROUND(net_revenue, 2) AS net_revenue,
+            ROUND(rider_cost, 2) AS rider_cost,
+            ROUND(packaging_cost, 2) AS packaging_cost,
+            ROUND(store_cost, 2) AS store_cost,
+
+            ROUND(
+                net_revenue - rider_cost
+                - packaging_cost - store_cost,
+                2
+            ) AS total_margin,
+
+            ROUND(
+                (
+                    net_revenue - rider_cost
+                    - packaging_cost - store_cost
+                ) / NULLIF(orders, 0),
+                2
+            ) AS margin_per_order
+
+        FROM calculated
+        ORDER BY order_period;"
+Q07,City with the most negative night margin per order,"city: Hyderabad, night_orders: 5061, total_margin: -276700.42, margin_per_order: -54.67","SELECT
+            city,
+            COUNT(*) AS night_orders,
+            ROUND(SUM(contribution_margin), 2)
+                AS total_margin,
+            ROUND(AVG(contribution_margin), 2)
+                AS margin_per_order
+        FROM order_economics
+        WHERE date >= DATE '2026-09-28' AND hour < 4
+        GROUP BY city
+        ORDER BY AVG(contribution_margin) ASC
+        LIMIT 1;"
+Q08,Night customer repeat rate,"night_customers: 8968, repeat_customers: 7687, repeat_rate_pct: 85.72","WITH customer_orders AS (
+            SELECT
+                customer_id,
+                COUNT(*) AS night_orders
+            FROM order_economics
+            WHERE date >= DATE '2026-09-28' AND hour < 4
+            GROUP BY customer_id
+        )
+
+        SELECT
+            COUNT(*) AS night_customers,
+
+            COUNT(*) FILTER (
+                WHERE night_orders >= 2
+            ) AS repeat_customers,
+
+            ROUND(
+                100.0 * COUNT(*) FILTER (
+                    WHERE night_orders >= 2
+                ) / NULLIF(COUNT(*), 0),
+                2
+            ) AS repeat_rate_pct
+
+        FROM customer_orders;"
+Q09,Refunded GMV percentage for night and day,"order_period: Day, delivered_orders: 144383, gross_gmv: 83063651.18, refunded_gmv: 1503782.75, refund_rate_pct: 1.81 | order_period: Night, delivered_orders: 29343, gross_gmv: 13940154.26, refunded_gmv: 378998.28, refund_rate_pct: 2.72","SELECT
+            
+    CASE
+        WHEN hour < 4 THEN 'Night'
+        ELSE 'Day'
+    END
+ AS order_period,
+            COUNT(*) AS delivered_orders,
+            ROUND(SUM(gmv), 2) AS gross_gmv,
+            ROUND(-SUM(refund_amount), 2)
+                AS refunded_gmv,
+
+            ROUND(
+                100.0 * (-SUM(refund_amount))
+                / NULLIF(SUM(gmv), 0),
+                2
+            ) AS refund_rate_pct
+
+        FROM order_economics
+        WHERE date >= DATE '2026-09-28'
+        GROUP BY order_period
+        ORDER BY order_period;"
+Q10,Duplicate order rows removed,"exact_duplicates: 1133.0, cross_system_duplicates: 2569.0, total_duplicate_rows_removed: 3702.0","SELECT
+            SUM(
+                CASE
+                    WHEN issue = 'Exact duplicate rows'
+                    THEN rows_affected
+                    ELSE 0
+                END
+            ) AS exact_duplicates,
+
+            SUM(
+                CASE
+                    WHEN issue =
+                        'Cross-system duplicate orders'
+                    THEN rows_affected
+                    ELSE 0
+                END
+            ) AS cross_system_duplicates,
+
+            SUM(rows_affected)
+                AS total_duplicate_rows_removed
+
+        FROM read_csv_auto('reports/data_quality_report.csv')
+
+        WHERE issue IN (
+            'Exact duplicate rows',
+            'Cross-system duplicate orders'
+        );"
+Q11,Raw rows with UTC timestamps,"total_raw_rows: 340249, utc_timestamp_rows: 102224","SELECT
+            COUNT(*) AS total_raw_rows,
+
+            COUNT(*) FILTER (
+                WHERE RIGHT(
+                    TRIM(created_at), 1
+                ) = 'Z'
+            ) AS utc_timestamp_rows
+
+        FROM read_csv_auto(
+            'data/orders.csv',
+            all_varchar = TRUE
+        );"
+Q12,Experiment night orders per assigned user and lift,"control_users: 20902, free_delivery_users: 21098, control_orders_per_user: 0.650129, free_delivery_orders_per_user: 0.746706, lift_pct: 14.85","WITH customer_night_orders AS (
+            SELECT
+                customer_id,
+                COUNT(*) AS night_orders
+            FROM order_economics
+            WHERE date >= DATE '2026-09-28' AND hour < 4
+            GROUP BY customer_id
+        ),
+
+        group_metrics AS (
+            SELECT
+                e.experiment_group,
+
+                COUNT(*) AS assigned_users,
+
+                SUM(
+                    COALESCE(n.night_orders, 0)
+                ) AS total_night_orders,
+
+                AVG(
+                    COALESCE(n.night_orders, 0)
+                ) AS orders_per_user
+
+            FROM experiment e
+
+            LEFT JOIN customer_night_orders n
+                ON e.customer_id = n.customer_id
+
+            GROUP BY e.experiment_group
+        )
+
+        SELECT
+            MAX(
+                CASE
+                    WHEN experiment_group = 'control'
+                    THEN assigned_users
+                END
+            ) AS control_users,
+
+            MAX(
+                CASE
+                    WHEN experiment_group = 'free_delivery'
+                    THEN assigned_users
+                END
+            ) AS free_delivery_users,
+
+            ROUND(
+                MAX(
+                    CASE
+                        WHEN experiment_group = 'control'
+                        THEN orders_per_user
+                    END
+                ), 6
+            ) AS control_orders_per_user,
+
+            ROUND(
+                MAX(
+                    CASE
+                        WHEN experiment_group = 'free_delivery'
+                        THEN orders_per_user
+                    END
+                ), 6
+            ) AS free_delivery_orders_per_user,
+
+            ROUND(
+                (
+                    MAX(
+                        CASE
+                            WHEN experiment_group =
+                                'free_delivery'
+                            THEN orders_per_user
+                        END
+                    )
+                    /
+                    NULLIF(
+                        MAX(
+                            CASE
+                                WHEN experiment_group =
+                                    'control'
+                                THEN orders_per_user
+                            END
+                        ), 0
+                    ) - 1
+                ) * 100,
+                2
+            ) AS lift_pct
+
+        FROM group_metrics;"
