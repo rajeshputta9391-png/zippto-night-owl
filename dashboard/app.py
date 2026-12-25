@@ -30,40 +30,18 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 # Load processed data
+
 @st.cache_data
 def load_data():
-
-    import subprocess
-    import sys
-
-    data_path = (
-        ROOT / "data/processed/order_economics.csv"
-    )
-
-    if not data_path.exists():
-
-        with st.spinner(
-            "Preparing Zippto dataset. Please wait..."
-        ):
-
-            subprocess.run(
-                [
-                    sys.executable,
-                    str(
-                        ROOT / "src/prepare_deployment.py"
-                    )
-                ],
-                cwd=ROOT,
-                check=True
-            )
-
-    return pd.read_csv(data_path)
+    data_path = ROOT / "data/processed/dashboard_data.parquet"
+    return pd.read_parquet(data_path)
+  
 
 try:
     df = load_data()
 except FileNotFoundError:
     st.error("Processed dataset not found.")
-    st.info("Run python src/unit_economics.py first.")
+    st.info("Run python src/export_dashboard_data.py first.")
     st.stop()
 
 
