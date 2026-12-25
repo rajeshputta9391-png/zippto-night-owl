@@ -45,7 +45,7 @@ except FileNotFoundError:
 
 st.sidebar.markdown("### ZIP P TO / NIGHT OWL".replace("ZIP P TO", "ZIPPTO"))
 st.sidebar.caption("STRATEGY & OPERATIONS INTELLIGENCE")
-page = st.sidebar.radio("Workspace", ["Executive Overview", "Profitability Analysis", "Store & Delivery Operations", "Experiment Intelligence", "Decision Simulator", "Demand Forecasting", "Business Questions", "Data Quality & Methodology"])
+page = st.sidebar.radio("Workspace", ["Executive Overview", "Profitability Analysis", "Store & Delivery Operations", "Experiment Intelligence", "Decision Simulator", "Demand Forecasting", "Business Questions", "Customer Intelligence", "Data Quality & Methodology"])
 st.title("Zippto Night Owl")
 st.caption("STRATEGY & OPERATIONS INTELLIGENCE  /  INDIA AI OPEN · ROUND 2")
 st.divider()
@@ -1045,6 +1045,48 @@ elif page == "Business Questions":
         mime="text/csv",
         key="download_all_official_answers"
     )
+
+elif page == "Customer Intelligence":
+    st.header("Customer Intelligence")
+    st.caption("Eight weeks before and after launch | Full customer cohort; independent of sidebar filters")
+    folder = ROOT / "reports/customer_behaviour"
+    try:
+        segments = pd.read_csv(folder / "customer_segment_summary.csv")
+        cann = pd.read_csv(folder / "cannibalization_analysis.csv").iloc[0]
+        cities_customer = pd.read_csv(folder / "city_customer_behaviour.csv")
+        demand = pd.read_csv(folder / "weekly_demand_trends.csv")
+    except FileNotFoundError:
+        st.error("Customer reports missing. Run python src/customer_behaviour.py first.")
+        st.stop()
+    adopters = segments.loc[segments["segment"] == "Night adopter"].iloc[0]
+    total = segments["customers"].sum()
+    a, b, c, d = st.columns(4)
+    a.metric("Night adopters", f"{adopters['customers']:,.0f}")
+    b.metric("Adoption rate", f"{adopters['customers']/total:.2%}")
+    c.metric("Adopter order growth", f"{adopters['total_order_change_pct']:+.2f}%")
+    d.metric("Potential displacement", f"{cann['potential_displacement_pct']:.2f}%")
+    left, right = st.columns(2)
+    with left:
+        chart(px.pie(segments, names="segment", values="customers", hole=.6, title="Customer adoption"))
+    with right:
+        chart(px.bar(segments, x="segment", y=["pre_orders_per_customer", "post_total_orders_per_customer"], barmode="group", title="Orders per customer: before vs after", labels={"value":"Orders per customer", "variable":"Period"}))
+    fig = px.line(demand, x="week", y=["day_orders", "night_orders", "total_orders"], markers=True, title="Weekly demand before and after launch", labels={"value":"Orders", "variable":"Demand"})
+    fig.add_vline(x=8.5, line_dash="dash", annotation_text="Launch")
+    chart(fig)
+    chart(px.bar(cities_customer, x="city", y="total_order_change_pct", color="segment", barmode="group", title="Customer order growth by city", labels={"total_order_change_pct":"Order growth (%)"}))
+    st.subheader("Potential daytime cannibalization")
+    a, b, c = st.columns(3)
+    a.metric("Expected daytime orders", f"{cann['expected_post_day_orders']:,.0f}")
+    b.metric("Potential displaced orders", f"{cann['potential_displaced_day_orders']:,.0f}")
+    c.metric("Estimated incremental orders", f"{cann['estimated_incremental_orders']:,.0f}")
+    st.info("Daytime demand remained relatively stable while night demand increased. Evaluate targeted pricing and operating cost reductions before expanding.")
+    st.warning("Observational comparison: adoption is not randomly assigned. Estimated displacement and incremental orders are not causal effects.")
+    with st.expander("Detailed customer analysis"):
+        st.dataframe(segments.round(2), width="stretch", hide_index=True)
+        st.dataframe(cities_customer.round(2), width="stretch", hide_index=True)
+        st.markdown((folder / "methodology.md").read_text(encoding="utf-8"))
+    for filename in ["customer_segment_summary.csv", "cannibalization_analysis.csv", "city_customer_behaviour.csv", "weekly_demand_trends.csv"]:
+        st.download_button("Download " + filename, (folder / filename).read_bytes(), file_name=filename, mime="text/csv", key="customer_" + filename)
 
 elif page == "Data Quality & Methodology":
     st.header("Data Quality & Methodology")
