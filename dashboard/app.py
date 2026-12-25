@@ -28,12 +28,36 @@ def chart(fig):
     st.plotly_chart(fig,width="stretch",config={"displaylogo":False})
 ROOT = Path(__file__).resolve().parent.parent
 
+
 # Load processed data
 @st.cache_data
 def load_data():
-    return pd.read_csv(
+
+    import subprocess
+    import sys
+
+    data_path = (
         ROOT / "data/processed/order_economics.csv"
     )
+
+    if not data_path.exists():
+
+        with st.spinner(
+            "Preparing Zippto dataset. Please wait..."
+        ):
+
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(
+                        ROOT / "src/prepare_deployment.py"
+                    )
+                ],
+                cwd=ROOT,
+                check=True
+            )
+
+    return pd.read_csv(data_path)
 
 try:
     df = load_data()
