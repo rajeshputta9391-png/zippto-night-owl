@@ -31,9 +31,35 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Load processed data
 
+
 @st.cache_data
 def load_data():
+    import subprocess
+    import sys
+
     data_path = ROOT / "data/processed/dashboard_data.parquet"
+
+    if not data_path.exists():
+        with st.spinner("Preparing Zippto dataset. Please wait..."):
+
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "src/prepare_deployment.py")
+                ],
+                cwd=ROOT,
+                check=True
+            )
+
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "src/export_dashboard_data.py")
+                ],
+                cwd=ROOT,
+                check=True
+            )
+
     return pd.read_parquet(data_path)
   
 

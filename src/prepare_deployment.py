@@ -15,11 +15,9 @@ PROCESSED = DATA / "processed"
 DATA.mkdir(exist_ok=True)
 PROCESSED.mkdir(exist_ok=True)
 
-DATASET_URL = (
-    "https://github.com/neeraj0786/"
-    "aiopen-r2-datasets/releases/download/"
-    "v1/zippto_night_owl_v1.zip"
-)
+
+DATASET_URL = "https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797833337810-zippto_night_owl_v1.1.zip"
+
 
 REQUIRED_FILES = [
     "orders.csv",
